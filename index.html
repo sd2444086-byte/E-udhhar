@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-उधार | दुकान का भरोसेमंद साथी</title>
+<meta name="theme-color" content="#123c82">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5fb;color:#17243b;font-family:Arial,sans-serif}
+header{background:linear-gradient(135deg,#102f69,#1765c5);color:white;padding:25px 18px;border-radius:0 0 25px 25px}
+.brand{font-size:29px;font-weight:900}
+.tagline{font-size:13px;margin-top:5px;opacity:.85}
+.shop{display:flex;justify-content:space-between;align-items:center;margin-top:20px}
+.shop button{background:#ffffff25;color:white;border:1px solid #ffffff55;padding:9px;border-radius:9px}
+main{max-width:650px;margin:auto;padding:16px 14px 100px}
+h3{margin:22px 0 12px}
+.card{background:white;padding:18px;border-radius:17px;box-shadow:0 4px 16px #132b5010;margin-bottom:12px}
+.big{font-size:34px;font-weight:900;color:#1753a5;margin:8px 0}
+.small{font-size:12px;color:#8290a3}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.stat{background:white;padding:16px;border-radius:15px}
+.stat b{display:block;font-size:22px;margin-top:7px}
+.green{color:#15945c}
+.red{color:#d34b4b}
+button{cursor:pointer}
+.primary{background:#1765c5;color:white;border:0;border-radius:11px;padding:14px;width:100%;font-size:15px;font-weight:bold}
+.secondary{background:#eaf1ff;color:#1753a5;border:0;border-radius:9px;padding:10px;font-weight:bold}
+input{width:100%;padding:13px;border:1px solid #dce3ef;border-radius:10px;margin:7px 0 14px;font-size:15px}
+label{font-size:13px;font-weight:bold;color:#59677c}
+.customer{background:white;padding:15px;border-radius:14px;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;gap:8px}
+.name{font-weight:bold;font-size:16px}
+.actions{display:flex;gap:8px;margin-top:12px}
+.actions button{flex:1}
+.muted{font-size:12px;color:#8490a0;margin-top:5px}
+.modal{display:none;position:fixed;inset:0;background:#06142bbb;z-index:10;padding:15px;overflow:auto}
+.modalbox{background:white;max-width:450px;margin:35px auto;padding:20px;border-radius:17px}
+.modalhead{display:flex;justify-content:space-between;align-items:center}
+.close{border:0;border-radius:50%;padding:7px 12px}
+.nav{position:fixed;bottom:0;left:0;right:0;background:white;display:flex;justify-content:space-around;padding:12px 3px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -3px 15px #132b5015}
+.nav button{border:0;background:none;color:#758198;font-size:12px;font-weight:bold}
+.nav button.active{color:#1765c5}
+.nav span{display:block;font-size:20px;margin-bottom:3px}
+.page.hidden{display:none}
+.empty{text-align:center;color:#8a96a7;padding:25px;background:white;border-radius:13px}
+.history{background:white;padding:14px;border-radius:12px;margin-bottom:9px}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="brand">E-उधार</div>
+ <div class="tagline">उधार का हिसाब अब हुआ आसान!</div>
+ <div class="shop">
+  <div><small>आपकी दुकान</small><br><b id="shopName">मेरी दुकान</b></div>
+  <button onclick="changeShop()">✏️ नाम बदलें</button>
+ </div>
+</header>
+
+<main>
+ <section id="home" class="page">
+  <h3>आपका डैशबोर्ड</h3>
+  <div class="card">
+   <div class="small">कुल बाकी उधार</div>
+   <div class="big" id="totalDue">₹0</div>
+   <div class="small">सभी ग्राहकों का बाकी पैसा</div>
+  </div>
+  <div class="stats">
+   <div class="stat"><small>कुल ग्राहक</small><b id="totalCustomers">0</b></div>
+   <div class="stat"><small>बाकी ग्राहक</small><b id="dueCustomers">0</b></div>
+   <div class="stat"><small>आज की वसूली</small><b class="green" id="todayCollection">₹0</b></div>
+   <div class="stat"><small>पूरा भुगतान</small><b class="green" id="paidCustomers">0</b></div>
+  </div>
+  <h3>जल्दी काम करें</h3>
+  <button class="primary" onclick="openAdd()">＋ नया ग्राहक जोड़ें</button>
+  <h3>हाल के ग्राहक</h3>
+  <div id="recent"></div>
+ </section>
+
+ <section id="customers" class="page hidden">
+  <h3>सभी ग्राहक</h3>
+  <button class="primary" onclick="openAdd()">＋ नया ग्राहक जोड़ें</button>
+  <input id="search" placeholder="ग्राहक का नाम खोजें..." oninput="renderCustomers()">
+  <div id="customerList"></div>
+ </section>
+
+ <section id="history" class="page hidden">
+  <h3>भुगतान हिस्ट्री</h3>
+  <div id="historyList"></div>
+ </section>
+
+ <section id="reports" class="page hidden">
+  <h3>रिपोर्ट और बैकअप</h3>
+  <div class="card">
+   <p>कुल बाकी उधार: <b id="rDue">₹0</b></p>
+   <p>कुल ग्राहक: <b id="rCustomers">0</b></p>
+   <p>बाकी ग्राहक: <b id="rDueCustomers">0</b></p>
+  </div>
+  <button class="primary" onclick="backup()">⬇️ बैकअप डाउनलोड करें</button>
+  <br><br>
+  <button class="primary" onclick="restore()">⬆️ बैकअप वापस लाएँ</button>
+  <input type="file" id="restoreFile" accept=".json" hidden>
+  <p class="muted">अपने डेटा का बैकअप समय-समय पर डाउनलोड करें।</p>
+ </section>
+</main>
+
+<div class="nav">
+ <button class="active" onclick="page('home',this)"><span>🏠</span>होम</button>
+ <button onclick="page('customers',this)"><span>👥</span>ग्राहक</button>
+ <button onclick="page('history',this)"><span>📒</span>हिस्ट्री</button>
+ <button onclick="page('reports',this)"><span>📊</span>रिपोर्ट</button>
+</div>
+
+<div class="modal" id="addModal">
+ <div class="modalbox">
+  <div class="modalhead"><h3>नया ग्राहक</h3><button class="close" onclick="closeAdd()">✕</button></div>
+  <form id="customerForm">
+   <label>ग्राहक का नाम *</label>
+   <input id="name" required placeholder="नाम लिखें">
+   <label>मोबाइल नंबर</label>
+   <input id="phone" inputmode="numeric" maxlength="10" placeholder="मोबाइल नंबर">
+   <label>सामान / विवरण</label>
+   <input id="item" placeholder="जैसे चावल, तेल">
+   <label>उधार राशि (₹) *</label>
+   <input id="amount" type="number" min="1" step="0.01" required placeholder="राशि">
+   <label>वापसी की तारीख</label>
+   <input id="dueDate" type="date">
+   <button class="primary" type="submit">ग्राहक सेव करें</button>
+  </form>
+ </div>
+</div>
+
+<script>
+const KEY="e_udhar_data_v1";
+let data={shop:"मेरी दुकान",customers:[],payments:[]};
+
+function load(){
+ try{
+  const saved=localStorage.getItem(KEY);
+  if(saved){
+   const parsed=JSON.parse(saved);
+   if(parsed && Array.isArray(parsed.customers) && Array.isArray(parsed.payments)){
+    data={...data,...parsed};
+   }
+  }
+ }catch(e){alert("पुराना डेटा पढ़ने में समस्या हुई।")}
+ document.getElementById("shopName").textContent=data.shop;
+ render();
+}
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(data));
+ render();
+}
+function money(n){
+ return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+}
+function esc(s){
+ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function changeShop(){
+ let n=prompt("दुकान का नाम लिखें",data.shop);
+ if(n && n.trim()){data.shop=n.trim();save();}
+}
+function openAdd(){document.getElementById("addModal").style.display="block";}
+function closeAdd(){document.getElementById("addModal").style.display="none";}
+document.getElementById("customerForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ const amount=Number(document.getElementById("amount").value);
+ if(!Number.isFinite(amount)||amount<=0){alert("सही राशि डालें");return;}
+ data.customers.push({
+  id:Date.now().toString()+Math.random().toString(16).slice(2),
+  name:document.getElementById("name").value.trim(),
+  phone:document.getElementById("phone").value.trim(),
+  item:document.getElementById("item").value.trim(),
+  amount,paid:0,balance:amount,
+  dueDate:document.getElementById("dueDate").value,
+  created:new Date().toISOString()
+ });
+ this.reset();closeAdd();save();alert("ग्राहक जुड़ गया!");
+});
+function addPayment(id){
+ const c=data.customers.find(x=>x.id===id);
+ if(!c)return;
+ const value=prompt(c.name+" का बाकी: "+money(c.balance)+"\nकितना भुगतान मिला?");
+ if(value===null)return;
+ const amount=Number(value);
+ if(!Number.isFinite(amount)||amount<=0||amount>c.balance){
+  alert("सही भुगतान राशि डालें।");return;
+ }
+ c.paid+=amount;c.balance=Math.max(0,c.amount-c.paid);
+ data.payments.unshift({id:Date.now().toString(),customerId:id,name:c.name,amount,date:new Date().toISOString()});
+ save();alert("भुगतान सेव हो गया!");
+}
+function deleteCustomer(id){
+ if(!confirm("क्या इस ग्राहक को हटाना चाहते हैं?"))return;
+ data.customers=data.customers.filter(c=>c.id!==id);
+ save();
+}
+function customerHTML(c){
+ return `<div class="customer">
+ <div class="top"><div><div class="name">${esc(c.name)}</div>
+ <div class="muted">${esc(c.phone||"मोबाइल नहीं दिया")} · ${esc(c.item||"")}</div>
+ <div class="muted">तारीख: ${esc(c.dueDate||"नहीं दी गई")}</div></div>
+ <div style="text-align:right"><b class="${c.balance>0?'red':'green'}">${money(c.balance)}</b>
+ <div class="muted">${c.balance>0?"बाकी":"भुगतान पूरा"}</div></div></div>
+ <div class="actions">
+ ${c.balance>0?`<button class="secondary" onclick="addPayment('${c.id}')">₹ भुगतान लें</button>`:"<button class='secondary' disabled>पूरा भुगतान</button>"}
+ <button class="secondary" onclick="deleteCustomer('${c.id}')">हटाएँ</button>
+ </div></div>`;
+}
+function renderCustomers(){
+ const q=(document.getElementById("search")?.value||"").toLowerCase();
+ const list=data.customers.filter(c=>c.name.toLowerCase().includes(q)||c.phone.includes(q));
+ document.getElementById("customerList").innerHTML=list.length?list.map(customerHTML).join(""):'<div class="empty">कोई ग्राहक नहीं मिला।</div>';
+}
+function render(){
+ const total=data.customers.reduce((s,c)=>s+c.balance,0);
+ const due=data.customers.filter(c=>c.balance>0).length;
+ const paid=data.customers.filter(c=>c.balance<=0).length;
+ const today=new Date().toDateString();
+ const collected=data.payments.filter(p=>new Date(p.date).toDateString()===today).reduce((s,p)=>s+p.amount,0);
+ document.getElementById("totalDue").textContent=money(total);
+ document.getElementById("totalCustomers").textContent=data.customers.length;
+ document.getElementById("dueCustomers").textContent=due;
+ document.getElementById("paidCustomers").textContent=paid;
+ document.getElementById("todayCollection").textContent=money(collected);
+ document.getElementById("rDue").textContent=money(total);
+ document.getElementById("rCustomers").textContent=data.customers.length;
+ document.getElementById("rDueCustomers").textContent=due;
+ const recent=[...data.customers].reverse().slice(0,5);
+ document.getElementById("recent").innerHTML=recent.length?recent.map(customerHTML).join(""):'<div class="empty">अभी कोई ग्राहक नहीं है।</div>';
+ renderCustomers();
+ document.getElementById("historyList").innerHTML=data.payments.length?data.payments.map(p=>`<div class="history"><b>${esc(p.name)}</b><div class="green">${money(p.amount)} भुगतान</div><div class="muted">${new Date(p.date).toLocaleString("hi-IN")}</div></div>`).join(""):'<div class="empty">अभी कोई भुगतान नहीं हुआ।</div>';
+}
+function page(id,btn){
+ document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
+ document.getElementById(id).classList.remove("hidden");
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");render();
+}
+function backup(){
+ const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");a.href=url;a.download="E-Udhar-Backup.json";a.click();
+ URL.revokeObjectURL(url);
+}
+function restore(){
+ document.getElementById("restoreFile").click();
+}
+document.getElementById("restoreFile").addEventListener("change",function(){
+ const file=this.files[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const d=JSON.parse(reader.result);
+   if(!Array.isArray(d.customers)||!Array.isArray(d.payments))throw new Error();
+   if(!confirm("मौजूदा डेटा की जगह बैकअप डेटा लाना है?"))return;
+   data={shop:d.shop||"मेरी दुकान",customers:d.customers,payments:d.payments};
+   save();alert("बैकअप वापस आ गया!");
+  }catch(e){alert("यह सही E-उधार बैकअप फाइल नहीं है।");}
+  this.value="";
+ };
+ reader.readAsText(file);
+});
+load();
+</script>
+</body>
+</html>

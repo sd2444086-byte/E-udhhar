@@ -1,11 +1,12 @@
 
+
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>E-उधार | दुकान का भरोसेमंद साथी</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123c82">
+<title>E-उधार | आपका भरोसेमंद साथी</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2f5fb;color:#17243b;font-family:Arial,sans-serif}
@@ -32,7 +33,7 @@ label{font-size:13px;font-weight:bold;color:#59677c}
 .customer{background:white;padding:15px;border-radius:14px;margin-bottom:10px}
 .top{display:flex;justify-content:space-between;gap:8px}
 .name{font-weight:bold;font-size:16px}
-.actions{display:flex;gap:8px;margin-top:12px}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .actions button{flex:1}
 .muted{font-size:12px;color:#8490a0;margin-top:5px}
 .modal{display:none;position:fixed;inset:0;background:#06142bbb;z-index:10;padding:15px;overflow:auto}
@@ -82,7 +83,7 @@ label{font-size:13px;font-weight:bold;color:#59677c}
  <section id="customers" class="page hidden">
   <h3>सभी ग्राहक</h3>
   <button class="primary" onclick="openAdd()">＋ नया ग्राहक जोड़ें</button>
-  <input id="search" placeholder="ग्राहक का नाम खोजें..." oninput="renderCustomers()">
+  <input id="search" placeholder="🔍 ग्राहक का नाम या मोबाइल खोजें" oninput="renderCustomers()">
   <div id="customerList"></div>
  </section>
 
@@ -115,71 +116,100 @@ label{font-size:13px;font-weight:bold;color:#59677c}
 
 <div class="modal" id="addModal">
  <div class="modalbox">
-  <div class="modalhead"><h3>नया ग्राहक</h3><button class="close" onclick="closeAdd()">✕</button></div>
+  <div class="modalhead"><h3>नया ग्राहक जोड़ें</h3><button class="close" onclick="closeAdd()">✕</button></div>
   <form id="customerForm">
    <label>ग्राहक का नाम *</label>
    <input id="name" required placeholder="नाम लिखें">
-   <label>मोबाइल नंबर</label>
-   <input id="phone" inputmode="numeric" maxlength="10" placeholder="मोबाइल नंबर">
+   <label>मोबाइल नंबर (WhatsApp) *</label>
+   <input id="phone" inputmode="numeric" maxlength="10" required placeholder="10 अंकों का मोबाइल नंबर">
    <label>सामान / विवरण</label>
    <input id="item" placeholder="जैसे चावल, तेल">
    <label>उधार राशि (₹) *</label>
    <input id="amount" type="number" min="1" step="0.01" required placeholder="राशि">
    <label>वापसी की तारीख</label>
    <input id="dueDate" type="date">
-   <button class="primary" type="submit">ग्राहक सेव करें</button>
+   <button class="primary" type="submit">ग्राहक सेव करें और WhatsApp खोलें</button>
   </form>
  </div>
 </div>
 
 <script>
-const KEY="e_udhar_data_v1";
+const KEY="e_udhar_data_v2";
 let data={shop:"मेरी दुकान",customers:[],payments:[]};
 
 function load(){
  try{
   const saved=localStorage.getItem(KEY);
   if(saved){
-   const parsed=JSON.parse(saved);
-   if(parsed && Array.isArray(parsed.customers) && Array.isArray(parsed.payments)){
-    data={...data,...parsed};
-   }
+   const d=JSON.parse(saved);
+   if(d && Array.isArray(d.customers) && Array.isArray(d.payments))data={...data,...d};
   }
- }catch(e){alert("पुराना डेटा पढ़ने में समस्या हुई।")}
+ }catch(e){alert("डेटा पढ़ने में समस्या हुई।")}
  document.getElementById("shopName").textContent=data.shop;
  render();
 }
 function save(){
- localStorage.setItem(KEY,JSON.stringify(data));
- render();
+ try{
+  localStorage.setItem(KEY,JSON.stringify(data));
+  render();
+ }catch(e){alert("मोबाइल में जगह कम है। बैकअप लें।")}
 }
-function money(n){
- return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
-}
+function money(n){return "₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});}
 function esc(s){
  return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 function changeShop(){
  let n=prompt("दुकान का नाम लिखें",data.shop);
- if(n && n.trim()){data.shop=n.trim();save();}
+ if(n&&n.trim()){data.shop=n.trim();save();document.getElementById("shopName").textContent=data.shop;}
 }
 function openAdd(){document.getElementById("addModal").style.display="block";}
 function closeAdd(){document.getElementById("addModal").style.display="none";}
+
+function sendWhatsApp(phone,message){
+ const number="91"+phone;
+ const url="https://wa.me/"+number+"?text="+encodeURIComponent(message);
+ window.location.href=url;
+}
+
 document.getElementById("customerForm").addEventListener("submit",function(e){
  e.preventDefault();
+ const name=document.getElementById("name").value.trim();
+ const phone=document.getElementById("phone").value.replace(/\D/g,"");
+ const item=document.getElementById("item").value.trim();
  const amount=Number(document.getElementById("amount").value);
- if(!Number.isFinite(amount)||amount<=0){alert("सही राशि डालें");return;}
- data.customers.push({
+ const dueDate=document.getElementById("dueDate").value;
+
+ if(!name||!/^[6-9]\d{9}$/.test(phone)||!Number.isFinite(amount)||amount<=0){
+  alert("सही नाम, भारतीय 10 अंकों का मोबाइल नंबर और राशि डालें।");
+  return;
+ }
+
+ const customer={
   id:Date.now().toString()+Math.random().toString(16).slice(2),
-  name:document.getElementById("name").value.trim(),
-  phone:document.getElementById("phone").value.trim(),
-  item:document.getElementById("item").value.trim(),
-  amount,paid:0,balance:amount,
-  dueDate:document.getElementById("dueDate").value,
+  name,phone,item,amount,paid:0,balance:amount,dueDate,
   created:new Date().toISOString()
- });
- this.reset();closeAdd();save();alert("ग्राहक जुड़ गया!");
+ };
+ data.customers.push(customer);
+ save();
+ this.reset();
+ closeAdd();
+
+ const message=
+`नमस्ते ${name} जी!
+
+आपका ₹${amount} का उधार ${data.shop} में दर्ज किया गया है।
+
+सामान: ${item||"दुकान का सामान"}
+कुल उधार: ₹${amount}
+बाकी राशि: ₹${amount}
+भुगतान की तारीख: ${dueDate||"निर्धारित नहीं"}
+
+धन्यवाद!
+${data.shop} - E-उधार`;
+
+ sendWhatsApp(phone,message);
 });
+
 function addPayment(id){
  const c=data.customers.find(x=>x.id===id);
  if(!c)return;
@@ -189,38 +219,77 @@ function addPayment(id){
  if(!Number.isFinite(amount)||amount<=0||amount>c.balance){
   alert("सही भुगतान राशि डालें।");return;
  }
- c.paid+=amount;c.balance=Math.max(0,c.amount-c.paid);
- data.payments.unshift({id:Date.now().toString(),customerId:id,name:c.name,amount,date:new Date().toISOString()});
- save();alert("भुगतान सेव हो गया!");
+ c.paid+=amount;
+ c.balance=Math.max(0,c.amount-c.paid);
+ data.payments.unshift({
+  id:Date.now().toString(),customerId:id,name:c.name,
+  phone:c.phone,amount,date:new Date().toISOString()
+ });
+ save();
+
+ const message=`नमस्ते ${c.name} जी!
+
+आपका ₹${amount} का भुगतान प्राप्त हुआ है।
+
+भुगतान के बाद बाकी राशि: ₹${c.balance}
+
+धन्यवाद!
+${data.shop} - E-उधार`;
+
+ if(confirm("भुगतान सेव हो गया। WhatsApp पर रसीद भेजें?")){
+  sendWhatsApp(c.phone,message);
+ }
 }
+
+function sendReminder(id){
+ const c=data.customers.find(x=>x.id===id);
+ if(!c)return;
+ const message=`नमस्ते ${c.name} जी!
+
+आपकी ${data.shop} में ₹${c.balance} की उधार राशि बाकी है।
+
+कृपया सुविधानुसार भुगतान करें।
+
+धन्यवाद!
+${data.shop} - E-उधार`;
+ sendWhatsApp(c.phone,message);
+}
+
 function deleteCustomer(id){
  if(!confirm("क्या इस ग्राहक को हटाना चाहते हैं?"))return;
  data.customers=data.customers.filter(c=>c.id!==id);
  save();
 }
+
 function customerHTML(c){
  return `<div class="customer">
- <div class="top"><div><div class="name">${esc(c.name)}</div>
- <div class="muted">${esc(c.phone||"मोबाइल नहीं दिया")} · ${esc(c.item||"")}</div>
- <div class="muted">तारीख: ${esc(c.dueDate||"नहीं दी गई")}</div></div>
- <div style="text-align:right"><b class="${c.balance>0?'red':'green'}">${money(c.balance)}</b>
- <div class="muted">${c.balance>0?"बाकी":"भुगतान पूरा"}</div></div></div>
+ <div class="top">
+  <div><div class="name">${esc(c.name)}</div>
+  <div class="muted">${esc(c.phone)} · ${esc(c.item||"")}</div>
+  <div class="muted">भुगतान तारीख: ${esc(c.dueDate||"नहीं दी गई")}</div></div>
+  <div style="text-align:right"><b class="${c.balance>0?'red':'green'}">${money(c.balance)}</b>
+  <div class="muted">${c.balance>0?"बाकी":"भुगतान पूरा"}</div></div>
+ </div>
  <div class="actions">
- ${c.balance>0?`<button class="secondary" onclick="addPayment('${c.id}')">₹ भुगतान लें</button>`:"<button class='secondary' disabled>पूरा भुगतान</button>"}
- <button class="secondary" onclick="deleteCustomer('${c.id}')">हटाएँ</button>
+  ${c.balance>0?`<button class="secondary" onclick="addPayment('${c.id}')">₹ भुगतान लें</button>`:"<button class='secondary' disabled>पूरा भुगतान</button>"}
+  <button class="secondary" onclick="sendReminder('${c.id}')">WhatsApp</button>
+  <button class="secondary" onclick="deleteCustomer('${c.id}')">हटाएँ</button>
  </div></div>`;
 }
+
 function renderCustomers(){
  const q=(document.getElementById("search")?.value||"").toLowerCase();
  const list=data.customers.filter(c=>c.name.toLowerCase().includes(q)||c.phone.includes(q));
  document.getElementById("customerList").innerHTML=list.length?list.map(customerHTML).join(""):'<div class="empty">कोई ग्राहक नहीं मिला।</div>';
 }
+
 function render(){
- const total=data.customers.reduce((s,c)=>s+c.balance,0);
+ const total=data.customers.reduce((s,c)=>s+Number(c.balance||0),0);
  const due=data.customers.filter(c=>c.balance>0).length;
  const paid=data.customers.filter(c=>c.balance<=0).length;
  const today=new Date().toDateString();
  const collected=data.payments.filter(p=>new Date(p.date).toDateString()===today).reduce((s,p)=>s+p.amount,0);
+
  document.getElementById("totalDue").textContent=money(total);
  document.getElementById("totalCustomers").textContent=data.customers.length;
  document.getElementById("dueCustomers").textContent=due;
@@ -229,26 +298,33 @@ function render(){
  document.getElementById("rDue").textContent=money(total);
  document.getElementById("rCustomers").textContent=data.customers.length;
  document.getElementById("rDueCustomers").textContent=due;
+
  const recent=[...data.customers].reverse().slice(0,5);
  document.getElementById("recent").innerHTML=recent.length?recent.map(customerHTML).join(""):'<div class="empty">अभी कोई ग्राहक नहीं है।</div>';
+
  renderCustomers();
- document.getElementById("historyList").innerHTML=data.payments.length?data.payments.map(p=>`<div class="history"><b>${esc(p.name)}</b><div class="green">${money(p.amount)} भुगतान</div><div class="muted">${new Date(p.date).toLocaleString("hi-IN")}</div></div>`).join(""):'<div class="empty">अभी कोई भुगतान नहीं हुआ।</div>';
+ document.getElementById("historyList").innerHTML=data.payments.length?
+ data.payments.map(p=>`<div class="history"><b>${esc(p.name)}</b><div class="green">${money(p.amount)} भुगतान</div><div class="muted">${new Date(p.date).toLocaleString("hi-IN")}</div></div>`).join("")
+ :'<div class="empty">अभी कोई भुगतान नहीं हुआ।</div>';
 }
+
 function page(id,btn){
  document.querySelectorAll(".page").forEach(p=>p.classList.add("hidden"));
  document.getElementById(id).classList.remove("hidden");
  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
- btn.classList.add("active");render();
+ btn.classList.add("active");
+ render();
 }
+
 function backup(){
  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
  const url=URL.createObjectURL(blob);
- const a=document.createElement("a");a.href=url;a.download="E-Udhar-Backup.json";a.click();
+ const a=document.createElement("a");
+ a.href=url;a.download="E-Udhar-Backup.json";a.click();
  URL.revokeObjectURL(url);
 }
-function restore(){
- document.getElementById("restoreFile").click();
-}
+
+function restore(){document.getElementById("restoreFile").click();}
 document.getElementById("restoreFile").addEventListener("change",function(){
  const file=this.files[0];if(!file)return;
  const reader=new FileReader();
@@ -259,11 +335,12 @@ document.getElementById("restoreFile").addEventListener("change",function(){
    if(!confirm("मौजूदा डेटा की जगह बैकअप डेटा लाना है?"))return;
    data={shop:d.shop||"मेरी दुकान",customers:d.customers,payments:d.payments};
    save();alert("बैकअप वापस आ गया!");
-  }catch(e){alert("यह सही E-उधार बैकअप फाइल नहीं है।");}
+  }catch(e){alert("सही E-उधार बैकअप फाइल चुनें।");}
   this.value="";
  };
  reader.readAsText(file);
 });
+
 load();
 </script>
 </body>

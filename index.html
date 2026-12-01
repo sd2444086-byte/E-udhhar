@@ -6,7 +6,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123c82">
-<title>E-उधार | आपका भरोसेमंद साथी</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="./icon-192.png">
+ <title>E-उधार | आपका भरोसेमंद साथी</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f2f5fb;color:#17243b;font-family:Arial,sans-serif}
@@ -342,6 +345,13 @@ document.getElementById("restoreFile").addEventListener("change",function(){
 });
 
 load();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js");
+  });
+}
 </script>
 </body>
 </html>
